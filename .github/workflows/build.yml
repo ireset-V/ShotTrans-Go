@@ -1,0 +1,35 @@
+name: Build
+on: push
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - name: Build shottrans.exe
+        run: go build -ldflags="-H windowsgui -s -w" -o shottrans.exe shottrans.go
+      - name: Build azure-bridge.exe
+        run: go build -ldflags="-s -w" -o azure-bridge.exe azure-bridge.go
+      - name: 打包便携压缩包
+        run: |
+          echo '{
+            "default_service":0,
+            "services":[
+              {
+                "name":"Index-Translate B站公共",
+                "base_url":"https://index-translate.bilibili.com/v1",
+                "model":"Index-Translate-35B-A3B",
+                "api_key":"test123",
+                "prompt":"翻译成中文，直接输出译文，不要额外解释：{text}"
+              }
+            ]
+          }' > config.json
+          7z a ShotTrans-Go-Portable.zip shottrans.exe azure-bridge.exe config.json
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShotTrans-Go-Portable
+          path: ShotTrans-Go-Portable.zip
